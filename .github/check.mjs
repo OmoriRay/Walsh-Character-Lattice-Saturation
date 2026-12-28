@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+const version = '2.0.0';
 const editions = ['main', 'tlms-submission'];
 const source = name => readFileSync('paper/' + name + '.tex');
 for (const path of readdirSync('.', { recursive: true })) {
@@ -15,23 +16,29 @@ for (const path of readdirSync('.', { recursive: true })) {
 }
 assert.deepEqual(source(editions[0]), source(editions[1]), 'editions differ');
 const tex = source('main').toString('ascii');
-for (const key of ['hypertexnames=false', 'pdfauthor={omoriray}',
+for (const key of ['hypertexnames=false', 'pdfauthor={omoriray}', 'pdfsubject={Preprint v' + version + '}',
                    '\\section*{Methodology and AI Assistance Disclosure}']) {
   assert(tex.includes(key), 'missing ' + key);
 }
 assert.deepEqual(tex.match(/\\author\b[^\r\n]*/g), ['\\author{omoriray}']);
 assert(!/\.github[\\/]|scripts[\\/]|verify_certificates|check\.mjs/i.test(tex),
        'internal path in manuscript');
-console.log('ASCII and edition sync PASS');
+const references = [...tex.matchAll(/\\bibitem\{([^}]+)\}/g)].map(match => match[1]);
+const cited = [...tex.matchAll(/\\cite(?:\[[^\]]*\])?\{([^}]+)\}/g)].flatMap(match => match[1].split(','));
+assert.deepEqual(references.sort(), [...new Set(cited)].sort(), 'bibliography mismatch');
+assert(references.includes('KW') && references.includes('CL') && references.includes('HP'));
+console.log('ASCII and edition sync PASS, ' + references.length + ' references');
 
 const metadata = JSON.parse(readFileSync('.zenodo.json', 'utf8'));
 const cff = readFileSync('CITATION.cff', 'utf8');
 assert.equal(metadata.title, tex.match(/pdftitle=\{([^}]+)\}/)?.[1]);
 assert.deepEqual(metadata.creators, [{name: 'omoriray'}]);
-assert.equal(metadata.version, '1.0.0');
+assert.equal(metadata.version, version);
+assert(readFileSync('README.md', 'ascii').includes('release v' + version + '.'));
+assert.deepEqual([...cff.matchAll(/^\s*version: "([^"]+)"/gm)].map(m => m[1]), [version, version]);
 assert.equal(metadata.license, 'mit');
 assert.equal(metadata.publication_type, 'preprint');
-for (const field of ['title: "' + metadata.title + '"', 'version: "1.0.0"',
+for (const field of ['title: "' + metadata.title + '"',
                      'family-names: "omoriray"', 'license: MIT']) {
   assert(cff.includes(field), 'missing citation field ' + field);
 }
@@ -96,6 +103,23 @@ const pairs = rows => rows.map(row => row.slice(1).map(Number));
 assert.deepEqual(pairs(measured.slice(0, -1)), pairs(tabulated), 'enumeration table mismatch');
 const [totals] = pairs(measured.slice(-1));
 assert(tex.includes('$' + totals[0] + '$ nonempty sets and $' + totals[1] + '$ maximizers'));
+const prose = tex.replace(/\s+/g, ' ');
+const quadric = checks.match(/ternary quadric: (\d+) points, Smith (\([\d, ]+\)), RM (\([\d, ]+\))/);
+assert(quadric && prose.includes('$' + quadric[1] + '$ rows'));
+for (const list of quadric.slice(2)) assert(prose.includes('$' + list.replaceAll(' ', '') + '$'));
+const spaces = [...checks.split('compression:')[0].matchAll(/: (\d+) fixed maxima(?:, (\d+) second values)?/g)];
+assert.equal(spaces.length, 6);
+const sum = i => spaces.reduce((n, row) => n + Number(row[i] || 0), 0);
+assert(prose.includes('$' + sum(1) + '$ maxima indexed'));
+assert(prose.includes('$' + sum(2) + '$ second values'));
+const branch = checks.match(/closed branch: (\d+) sizes through dimension (\d+)/);
+assert(branch && prose.includes('$m=' + branch[2] + '$ gives another $' + branch[1] + '$ comparisons'));
+const mixed = pairs([...checks.matchAll(/Hadamard .*: (\d+) nonempty sets, (\d+) cosets/g)]);
+assert.equal(mixed.length, 2);
+const pairText = i => '$' + mixed[0][i] + '$ and $' + mixed[1][i] + '$';
+assert(prose.includes(pairText(0) + ' nonempty sets') && prose.includes(pairText(1) + ' cosets'));
+assert.match(checks, /carry pairing: 11 primes through 31, all 1/);
+assert.match(checks, /negative tests: 30\/30 rejected/);
 process.stdout.write(checks);
 console.log('Manuscript enumeration table PASS');
 console.log('Publication checks PASS');

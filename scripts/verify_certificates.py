@@ -2,7 +2,7 @@
 from collections import Counter
 from functools import cache
 from itertools import combinations, combinations_with_replacement, product
-from math import comb, prod
+from math import comb, inf, prod
 
 
 def require(ok, label):
@@ -80,10 +80,14 @@ class Cyclotomic:
         require(rem == 0, "nonintegral division")
         return tuple(a+c*b for a, b in zip(x[1:], self.f[1:])) + (c,)
 
-    def diagonalize(self, rows, width):
+    def diagonalize(self, rows, width, through=None):
         # Pivot in the first width columns. Track the original basis columns.
         # Any extra columns are right sides for a lattice membership test.
         a = [list(r) for r in rows]
+        # Each common division costs one pi-adic digit. Keep at least
+        # through+1 digits initially, reducing unit operations modulo p^b.
+        if through is not None:
+            modulus = self.p**(through//self.e+1)
         ids = list(range(width))
         basis = []
         out = []
@@ -92,6 +96,8 @@ class Cyclotomic:
             pivot = next(((i, j) for i, r in enumerate(a)
                           for j, x in enumerate(r[:len(ids)]) if x[0] % self.p), None)
             if pivot is None:
+                if v == through:
+                    break
                 require(any(x != self.zero for r in a for x in r[:len(ids)]), "rank")
                 if any(x[0] % self.p for r in a for x in r[len(ids):]):
                     return None  # A right side fails the next divisibility test.
@@ -108,6 +114,8 @@ class Cyclotomic:
                 if c != self.zero:
                     b[:] = [self.sub(self.mul(unit, x), self.mul(c, y))
                             for x, y in zip(b, r)]
+                    if through is not None:
+                        b[:] = [tuple(t % modulus for t in x) for x in b]
         return tuple(out), basis
 
     def smith(self, rows):
@@ -214,7 +222,51 @@ def check_tables(table, n, p, u, order_log):
     require(best == [u*bound(k, p) for k in range(n+1)], "maxima")
 
 
-second_values = {(0, 0): float("inf")}
+@cache
+def fixed_profile(p, h, k):
+    weights = [0]+[1]*h
+    for i in range(p**h):
+        if len(weights) == k:
+            break
+        d = digits(i, p)
+        if d >= 2:
+            weights.append(d)
+    return tuple(sorted(weights))
+
+
+def check_fixed(a, rm, p, h):
+    cap = fixed_profile(p, h, len(a))
+    require(rm.count(1) == h, "affine rank")
+    require(all(x <= y for x, y in zip(rm, cap)), "fixed dimension")
+    require(tuple(t for t in a if t <= p) == tuple(t for t in rm if t <= p),
+            "early layers")
+
+
+def check_maxima(observed, p, m):
+    targets = {(h, k): sum(fixed_profile(p, h, k))
+               for h in range(m+1) for k in range(h+1, p**h+1)}
+    require(observed == targets, "fixed maxima")
+    return len(targets)
+
+
+def larger_gap(m, k):
+    l = (k-1).bit_length()
+    if m < l+1 or k < l+2:
+        return inf
+    if k == (1 << (l-1))+1:
+        return l-2
+    return (k-1).bit_count()-1
+
+
+def second_value(m, k):
+    if k == 0:
+        return inf
+    l = (k-1).bit_length()
+    return min(second_value(l, (1 << l)-k), larger_gap(m, k))
+
+
+def check_second(m, k, actual):
+    require(actual == second_value(m, k), "second value")
 
 
 def binary(m):
@@ -222,8 +274,9 @@ def binary(m):
     w = [[(-1)**((x & y).bit_count()) for y in range(n)] for x in range(n)]
     table = [()]
     count = 0
-    observed = [float("inf")]*(n+1)
-    downsets = observed.copy()
+    observed = [inf]*(n+1)
+    larger = observed.copy()
+    maxima = {}
     cuts = {}
     for mask in range(1, 1 << n):
         xs = list(points(mask))
@@ -235,7 +288,10 @@ def binary(m):
         check_class(a, k, 2, binary_class(mask))
         count += binary_class(mask)
         rank = hull(mask).bit_count().bit_length()-1
-        require(a.count(1) == rank, "affine rank")
+        check_fixed(a, rm, 2, rank)
+        maxima[rank, k] = max(maxima.get((rank, k), 0), sum(a))
+        if rank > (k-1).bit_length():
+            larger[k] = min(larger[k], bound(k, 2)-sum(a))
         gap = bound(k, 2)-sum(a)
         if gap:
             observed[k] = min(observed[k], gap)
@@ -247,8 +303,6 @@ def binary(m):
         require(edges <= sum(a), "edge bound")
         if edges == sum(x.bit_count() for x in xs):
             require(a == tuple(sorted(x.bit_count() for x in xs)), "down-set")
-            if rank > (k-1).bit_length():
-                downsets[k] = min(downsets[k], bound(k, 2)-edges)
         left = (mask & ((1 << (n//2))-1)).bit_count()
         cut = tuple(sorted((left, k-left)))
         cuts[cut] = max(cuts.get(cut, 0), sum(a))
@@ -261,12 +315,12 @@ def binary(m):
             require(crossing <= loss <= min(t, k-t), "slice indices")
     for (t, large), best in cuts.items():
         require(best == bound(t, 2)+bound(large, 2)+t, "sharp cut")
-    second_values[m, 0] = observed[0]
-    for k in range(1, n+1):
-        dim = (k-1).bit_length()
-        expected = min(second_values[dim, (1 << dim)-k], downsets[k])
-        require(observed[k] == expected, "second value")
-        second_values[m, k] = observed[k]
+    groups = check_maxima(maxima, 2, m)
+    for k in range(n+1):
+        check_second(m, k, observed[k])
+        if k:
+            require(larger[k] == larger_gap(m, k), "larger hull")
+    print(f"F2^{m}: {groups} fixed maxima, {n+1} second values")
     check_tables(table, n, 2, 1, m)
     return len(table)-1, count
 
@@ -391,6 +445,7 @@ def fourier(dims, p):
         chains.append(recursive_test(w, ring, levels, u))
     table = [()]
     count = 0
+    maxima = {}
     for mask in range(1, 1 << n):
         indices = tuple(points(mask))
         xs = [grid[x] for x in indices]
@@ -403,7 +458,20 @@ def fourier(dims, p):
         if digits(k, p) == 1:
             check_class(a, k, p, is_coset(xs, dims), u)
         if q == p:
-            check_profile(a, rm_prime(xs, grid, p), k, p)
+            rm = rm_prime(xs, grid, p)
+            check_profile(a, rm, k, p)
+            # Generate the translated span by adjoining each difference.
+            origin = xs[0]
+            span = {(0,)*len(dims)}
+            h = 0
+            for x in xs:
+                delta = tuple((b-c) % p for b, c in zip(x, origin))
+                if delta not in span:
+                    h += 1
+                    span = {tuple((b+i*c) % p for b, c in zip(y, delta))
+                            for y in span for i in range(p)}
+            check_fixed(a, rm, p, h)
+            maxima[h, k] = max(maxima.get((h, k), 0), sum(a))
             if p == 3:
                 check_class(a, k, p, ternary_class(xs, grid))
         if len(dims) == 1:
@@ -414,11 +482,38 @@ def fourier(dims, p):
         if dims == (4, 2) and k == 4 and is_coset(xs, dims):
             even = len({x % 2 for x, _ in xs}) == 1
             require(a == ((0, 2, 2, 4) if even else (0, 1, 3, 4)), "subgroup scale")
+    if q == p:
+        groups = check_maxima(maxima, p, len(dims))
+        print(f"F{p}^{len(dims)} (cyclotomic): {groups} fixed maxima")
     log = 0
     while p**log < n:
         log += 1
     check_tables(table, n, p, u, log)
     return len(table)-1, count
+
+
+def rank_shadows():
+    families = 0
+    for p, h in [(2, 5), (3, 3), (4, 3), (5, 2)]:
+        grid = list(product(range(p), repeat=h))
+        lower = [grid[0]]
+        for d in range(1, h*(p-1)+1):
+            rank = [x for x in grid if sum(x) == d]
+            masks = [sum(1 << i for i, y in enumerate(lower)
+                         if all(a <= b for a, b in zip(y, x))) for x in rank]
+            initial = 0
+            for size in range(len(rank)+1):
+                if size:
+                    initial |= masks[size-1]
+                require(initial == (1 << initial.bit_count())-1, "initial shadow")
+                for chosen in combinations(masks, size):
+                    shadow = 0
+                    for mask in chosen:
+                        shadow |= mask
+                    require(shadow.bit_count() >= initial.bit_count(), "shadow minimum")
+                    families += 1
+            lower = rank
+    print(f"rank shadows: {families} families")
 
 
 def compression():
@@ -439,6 +534,9 @@ def compression():
         degrees = sorted(i+j+k for i, layer in enumerate(layers)
                          for j, n in enumerate(reversed(layer)) for k in range(n))
         require(all(x <= y for x, y in zip(degrees, profile(len(degrees), 3))), "cube")
+        if degrees:
+            cap = fixed_profile(3, degrees.count(1), len(degrees))
+            require(all(x <= y for x, y in zip(degrees, cap)), "fixed cube")
         cubes += 1
     require(cubes == 980, "ternary down-set coverage")
     print(f"compression: {rectangles} rectangle down-sets, {cubes} ternary cube down-sets")
@@ -457,6 +555,7 @@ def quadratic():
     a = binary_smith([[(-1)**((x & y).bit_count()) for y in range(64)] for x in xs], 6)
     rm = rm_binary(xs, 6)
     check_profile(a, rm, len(xs), 2)
+    check_fixed(a, rm, 2, 6)
     check_quadratic(xs, a, rm)
     # c = a+b-2ab. Only the coefficient at ab fails divisibility by four.
     require(lift_failures(xs, 6) == [(0b110000, 0b001111)], "quadratic lift")
@@ -487,6 +586,7 @@ def odd_hulls():
         mat = [[ring.roots[sum(t*s for t, s in zip(x, y)) % p] for y in grid] for x in xs]
         a = ring.smith(mat)
         rm = rm_prime(xs, grid, p)
+        check_fixed(a, rm, p, m)
         require(a == rm == tuple(sorted(map(sum, xs))), "odd down-set")
         require(sum(a) == expected and bound(len(xs), p)-sum(a) == (4 if p == 3 else 2),
                 "odd hull defect")
@@ -514,21 +614,153 @@ def distances():
     print(f"sharp nearest-flat examples: {cases}")
 
 
+def check_ternary(size, smith, rm):
+    require(size == 261, "ternary size")
+    require(rm == (1, 7, 27, 71, 140), "ternary RM")
+    require(smith == (1, 7, 27, 71, 141), "ternary Smith")
+
+
+def ternary_section():
+    grid = list(product(range(3), repeat=6))
+    xs = [x for x in grid if sum(x[j]*x[j+1] for j in (0, 2, 4)) % 3 == 0]
+    ring = Cyclotomic(3, 3)
+    rows = [[ring.roots[sum(a*b for a, b in zip(x, y)) % 3] for y in grid] for x in xs]
+    smith, _ = ring.diagonalize(rows, len(grid), through=4)
+    rm = rm_prime(xs, [b for b in grid if sum(b) <= 4], 3)
+    def cumulative(seq):
+        return tuple(sum(d <= t for d in seq) for t in range(5))
+    a, b = cumulative(smith), cumulative(rm)
+    check_ternary(len(xs), a, b)
+    print(f"ternary quadric: {len(xs)} points, Smith {a}, RM {b}")
+    return a, b
+
+
+def pairing(p):
+    # Compress the six independent coordinates by their integer products.
+    # Tabulate the multiplicity and first moment of c in each residue.
+    freq = Counter(x*y for x in range(p) for y in range(p))
+    counts, sums = [0]*p, [0]*p
+    for c, n in freq.items():
+        counts[c % p] += n
+        sums[c % p] += c*n
+    total = 0
+    for a, na in freq.items():
+        for b, nb in freq.items():
+            r = (-a-b) % p
+            carry_sum = ((a+b)*counts[r]+sums[r])//p
+            total += na*nb*pow(a, p-2, p)*carry_sum
+    return total % p
+
+
+def check_pairing(value):
+    require(value == 1, "carry pairing")
+
+
+def integer_index(rows):
+    # Euclidean row operations on generators of a full-rank Z-lattice.
+    index = 1
+    for j in range(len(rows[0])):
+        i = next(i for i, r in enumerate(rows) if r[j])
+        pivot = rows.pop(i)
+        for i, row in enumerate(rows):
+            while row[j]:
+                q = pivot[j]//row[j]
+                pivot, row = row, [a-q*b for a, b in zip(pivot, row)]
+            rows[i] = row
+        index *= abs(pivot[j])
+    return index
+
+
+def check_hadamard(k, index, coset):
+    require(index <= k**k, "Hadamard bound")
+    require((index == k**k) == coset, "Hadamard equality")
+
+
+def exponent_six(dims):
+    # In the basis (1,z), z^2=z-1. Include both chi and z*chi.
+    roots = [(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)]
+    grid = list(product(*(range(d) for d in dims)))
+    generators = [[roots[(shift+sum(a*b*(6//d) for a, b, d in zip(x, y, dims))) % 6]
+                   for x in grid] for y in grid for shift in (0, 1)]
+    equal = 0
+    total = (1 << len(grid))-1
+    for mask in range(1, total+1):
+        ids = list(points(mask))
+        index = integer_index([[v for i in ids for v in g[i]] for g in generators])
+        coset = is_coset([grid[i] for i in ids], dims)
+        check_hadamard(len(ids), index, coset)
+        equal += coset
+    print(f"Hadamard {dims}: {total} nonempty sets, {equal} cosets")
+    return total, equal
+
+
+def recurrence_checks():
+    # Compare the larger-hull branch with all feasible fixed dimensions,
+    # including the exceptional k and the first infeasible sizes.
+    count = 0
+    for m in range(1, 11):
+        for k in range(1, (1 << m)+1):
+            l = (k-1).bit_length()
+            loss = min((bound(k, 2)-sum(fixed_profile(2, h, k))
+                        for h in range(l+1, min(m, k-1)+1)), default=inf)
+            require(loss == larger_gap(m, k), "closed branch")
+            if k >= 4 and k & (k-1) == 0 and l < m:
+                check_second(m, k, l-1)
+            count += 1
+    print(f"closed branch: {count} sizes through dimension 10")
+    # The first feasible exceptional size lies outside the exhaustive tables.
+    # Build the witness directly from its points, without the profile routine.
+    for l in range(4, 7):
+        n = 1 << (l-1)
+        xs = list(range(n-1))+[n, 2*n]
+        w = [[(-1)**((x & y).bit_count()) for y in range(4*n)] for x in xs]
+        smith = binary_smith(w, l+1)
+        rm = rm_binary(xs, l+1)
+        require(smith == rm == fixed_profile(2, l+1, n+1), "exceptional spectrum")
+        require(bound(n+1, 2)-sum(smith) == larger_gap(l+1, n+1) == l-2,
+                "exceptional gap")
+    print("exceptional larger-hull witnesses: 9, 17, 33 points")
+
+
 def extra_checks():
     compression()
+    rank_shadows()
     xs, a, rm = quadratic()
+    sa, rb = ternary_section()
+    primes = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31)
+    for p in primes:
+        check_pairing(pairing(p))
+    print(f"carry pairing: {len(primes)} primes through 31, all 1")
+    require(exponent_six((6,)) == (63, 12), "cyclic six")
+    exponent_six((2, 6))
+    recurrence_checks()
     odd_hulls()
     distances()
     ring = Cyclotomic(3, 3)
     require(Cyclotomic(2, 2).roots == [(1,), (-1,)], "binary root")
     require(fourier((2, 2, 2), 2) == (255, 199), "binary cyclotomic cross-check")
     require(binary_class(0) and not binary_class(0b10111), "empty and independent")
-    require(not binary_class(0xffff ^ 0b10111) and second_values[4, 12] == 1,
+    require(not binary_class(0xffff ^ 0b10111) and second_value(4, 12) == 1,
             "second hull obstruction")
     require(cyclic([], 8, 2) == ((), True) and ring.smith([]) == (), "empty spectrum")
     check_profile((), (), 0, 2)
     check_tables([(), (0,)], 1, 2, 1, 0)
+    # Pass the unrestricted digit bound but violate the fixed one.
+    bad_fixed = (0, 1, 1, 1, 1, 1, 2, 3)
+    check_profile(bad_fixed, bad_fixed, 8, 2)
     tests = [
+        ("fixed dimension", lambda: check_fixed(bad_fixed, bad_fixed, 2, 5)),
+        ("early layers", lambda: check_fixed((0, 1, 1, 2, 2, 2, 2), (0, 1, 1, 2, 2, 2, 3), 3, 2)),
+        ("fixed maxima", lambda: check_maxima({}, 2, 1)),
+        ("second value", lambda: check_second(5, 9, 0)),
+        ("second value", lambda: check_second(3, 8, 2)),
+        ("ternary size", lambda: check_ternary(260, sa, rb)),
+        ("ternary Smith", lambda: check_ternary(261, rb, rb)),
+        ("ternary RM", lambda: check_ternary(261, sa, sa)),
+        ("carry pairing", lambda: check_pairing(0)),
+        ("Hadamard bound", lambda: check_hadamard(2, 5, False)),
+        ("Hadamard equality", lambda: check_hadamard(2, 4, False)),
+        ("Hadamard equality", lambda: check_hadamard(2, 3, True)),
         ("classification", lambda: check_class((0, 1, 1, 1), 4, 2, True)),
         ("classification", lambda: check_class((0, 1, 1), 3, 3, True)),
         ("Smith order", lambda: check_profile((0, 2, 1), (0, 1, 1), 3, 2)),

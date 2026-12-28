@@ -3,10 +3,10 @@
   "creators": [
     { "name": "omoriray" }
   ],
-  "version": "1.0.0",
+  "version": "2.0.0",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "description": "Preprint and exact verification software for the maximum index of a partial character table of a finite abelian p-group. The paper studies equality, Smith exponents, binary edge bounds and cyclic interpolation.",
+  "description": "Preprint and exact verification software for partial character tables of finite abelian p-groups. We determine the maximum lattice index, sharp Smith bounds at fixed affine dimension and the second distinct binary index. We prove agreement with punctured Reed-Muller codes through degree p, exhibit separation at degree p+1 for every prime, and characterize equality in a determinant bound for all finite abelian groups.",
   "access_right": "open",
   "license": "mit",
   "language": "eng",
@@ -16,6 +16,8 @@
     "Smith normal form",
     "digit sums",
     "edge isoperimetry",
-    "Reed-Muller codes"
+    "Reed-Muller codes",
+    "affine dimension",
+    "Hadamard inequality"
   ]
 }
