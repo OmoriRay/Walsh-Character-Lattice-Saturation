@@ -1,0 +1,7 @@
+/paper/*.log
+/paper/*.aux
+/paper/*.out
+/paper/*.xdv
+/paper/*.tmp
+__pycache__/
+*.pyc

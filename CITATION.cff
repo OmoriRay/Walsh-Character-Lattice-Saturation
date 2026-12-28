@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite the preprint when using these results or the verification software."
+title: "Saturation of partial character tables of abelian p-groups"
+authors:
+  - family-names: "omoriray"
+version: "1.0.0"
+license: MIT
+type: software
+preferred-citation:
+  type: unpublished
+  title: "Saturation of partial character tables of abelian p-groups"
+  authors:
+    - family-names: "omoriray"
+  year: 2026
+  version: "1.0.0"
+  notes: "Preprint with exact verification software."

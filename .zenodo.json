@@ -1,0 +1,21 @@
+{
+  "title": "Saturation of partial character tables of abelian p-groups",
+  "creators": [
+    { "name": "omoriray" }
+  ],
+  "version": "1.0.0",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "Preprint and exact verification software for the maximum index of a partial character table of a finite abelian p-group. The paper studies equality, Smith exponents, binary edge bounds and cyclic interpolation.",
+  "access_right": "open",
+  "license": "mit",
+  "language": "eng",
+  "keywords": [
+    "finite abelian groups",
+    "character tables",
+    "Smith normal form",
+    "digit sums",
+    "edge isoperimetry",
+    "Reed-Muller codes"
+  ]
+}
