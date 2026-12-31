@@ -42,6 +42,8 @@ punctured Reed--Muller spaces through degree $p$, and a quadric in
 six variables separates them by one dimension at degree $p+1$ for
 each prime. In the binary case affine hulls and relative complements
 classify the maximizers and yield a recurrence for the second value.
+For odd $p$ we determine the second value for $p^d$ points in
+$\F_p^m$ with $1\le d<m$ and classify all sets attaining it.
 For cyclic groups we characterize equality by residue occupancies
 and decompose the defect by modulus. For general abelian $p$-groups
 we give a recursive arithmetic criterion. An independent determinant
@@ -197,6 +199,12 @@ with $0\le t\le 2^{d-1}$, then
 \]
 This distance bound is sharp throughout $0\le t\le 2^{d-2}$.
 \end{main}
+
+For odd $p$ and $1\le d<m$, the least positive defect at size
+$p^d$ in $\F_p^m$ is $d(p-1)-1$. Replacing one point of a
+$d$-flat by an outside point always attains it. The only further
+possibility consists of three parallel lines spanning a ternary
+three-space (Theorem~\ref{thm:oddsecond}).
 
 The last result treats cyclic groups.
 Represent residues modulo $q$ by integers in $[0,q)$.
@@ -1289,6 +1297,107 @@ for $2\le j<m$ by global complementation and the sharp power
 case. The recurrence distinguishes sizes at which all sets are
 extremal from those with a genuine second value.
 
+\subsection{The second value at odd prime powers}
+
+\begin{thm}\label{thm:oddsecond}
+Let $p$ be an odd prime, $1\le d<m$, $k=p^d$ and $D=d(p-1)$.
+Among $k$-subsets of $\F_p^m$ the second distinct value of
+$d(S)$ is
+\[
+                         F_p(k)-D+1 .
+\]
+It is attained precisely by replacing one point of a $d$-flat
+by a point outside it, or, when $(p,d)=(3,2)$, by taking three
+parallel lines with joint affine dimension three.
+\end{thm}
+\begin{proof}
+By Theorem~\ref{B} we need only consider nonflats. Write
+$h=\dim\aff S\ge d+1$ and work in the hull. Compress the degree
+basis of Lemma~\ref{lem:basis} to an initial segment in each rank
+in numerical order (bounded colex with the last digit indexed
+first). By Lemma~\ref{lem:shadow} each lower shadow is initial
+and fits in the preceding rank. The compressed family $J$ is
+therefore a down-set, with $h_t(S)$ words through rank $t$.
+
+Compare $J$ with the cube $U=I_k$ on the last $d$ digits.
+All $h$ units belong to $J$, so it contains an extra unit and
+omits the unique top of $U$ of weight $D$, whose divisors fill
+$U$. Fix $1\le t<D$. If $J$ contains all of $U$ through rank
+$t$, the extra unit gives $h_t(S)\ge H_t(k)+1$. Otherwise
+some word of $U$ of rank $j\le t$ is missing, with $j\ge1$.
+Any word outside $U$ of rank above $t$ has a divisor of rank
+$j$ outside $U$, obtained by retaining one unit in a leading
+digit and choosing $j-1$ more units. This divisor follows every
+rank-$j$ word of $U$, so rank initiality and downward closure
+exclude the original word from $J$. Thus above $t$ we have only
+words of $U$, with its top missing. Counting back from $k$ gives
+the same inequality.
+
+By \eqref{eq:loss} this proves $\Delta(S)\ge D-1$. We use only
+nonnegativity of the second sum, allowing the separation at
+$p+1$ in Theorem~\ref{thm:separation}. A one-point replacement
+is affinely equivalent to $U$ with its top replaced by an outside
+unit. Indeed, send the missing point to the top by an affine
+map on the flat and extend the map using the new point.
+This down-set loses exactly $D-1$ by Theorem~\ref{C}. In the
+ternary line case the three images modulo the common direction
+are affinely independent. Choosing them as $0,e_1,e_2$ gives the
+down-set $[3]\times\{0,e_1,e_2\}$ of degree sum $9+6=15$,
+again the required value.
+
+Suppose now that $\Delta(S)=D-1$. Each of the $D-1$ inequalities
+just proved is tight. Rank one gives $h=d+1$. For $(p,d)=(3,1)$
+any noncollinear triple is a one-point replacement. Otherwise
+$D>2$, so with $T=\binom{d+2}{2}$ we have
+\[
+                  h_2(S)=H_2(k)+1=T+1 .
+\]
+Choose a hyperplane $P$ in the hull maximizing $a=|S\cap P|$.
+Put $A=S\cap P$, $B=S\setminus P$ and $r=p^{d-1}$.
+Then $a>r$. Indeed among hyperplanes through a fixed point of
+$S$ the average intersection size is
+\[
+        1+(p^d-1)\frac{p^d-1}{p^{d+1}-1}>r ,
+\]
+by counting nonzero linear forms annihilating each difference.
+Also $B$ is nonempty. Multiplying affine functions by an affine
+equation of $P$ gives quadratics vanishing on $A$ with restriction
+rank $h_1(B)$ on $B$. Restricting first to $A$ thus gives
+\[
+           T+1\ge h_2(A)+h_1(B)\ge H_2(a)+h_1(B).
+\]
+
+If $|B|>r$, then $h_1(B)\ge d+1$ by size. Now
+$H_2(r+1)=\binom{d+1}{2}+1=T-d$ and the next integer $r+1$
+has digit weight two (also when $r=1$). Thus $a=r+1$ and
+$h_1(B)=d+1$. But $B$ then lies in a hyperplane and
+$|B|=(p-1)r-1>r+1$ since $(p,d)\ne(3,1)$, a contradiction.
+
+Hence $a\ge(p-1)r$. The largest integer below $k$ of weight
+at most two is $2r$. If $a>2r$ we have $H_2(a)=T$, forcing
+$|B|=1$, as desired. The remaining case is $p=3$, $a=2r$.
+Here $H_2(a)=T-1$, so $h_1(B)\le2$ and $r=|B|\le3$.
+Thus $d=2$, $B$ is a line and $h_2(A)=5$.
+
+In the ternary plane $P$ a nonzero polynomial of degree at most
+two therefore vanishes on the six points of $A$. They contain
+a line, since without one the four directions would account
+for at most $4\cdot3<\binom62$ pairs. Restriction to the line
+vanishes identically by the degree bound, so its equation divides
+the polynomial. The other three points lie on the zero line
+of the remaining linear factor. This second line is disjoint
+from the first, hence parallel to it. The line $B$ is disjoint
+from $P$ and hence parallel
+to the plane. If its direction differed from that of the two
+lines, extend their common defining linear form to the hull,
+say $L$, with levels $c_1,c_2$ on the lines. The product
+$(L-c_1)(L-c_2)$ vanishes on $A$ and has genuine degree two
+on $B$. There the equation of $P$ is a nonzero constant, so
+the earlier multiples give only affine functions. The product
+would raise $h_2(S)$ to at least $5+2+1=8$, contradicting
+$T+1=7$. This proves parallelism and completes the classification.
+\end{proof}
+
 \section{Cyclic interpolation}\label{sec:cyclic}
 
 We now prove Theorem~\ref{E}, beginning with the Vandermonde
@@ -1431,6 +1540,19 @@ recover all $49$ maxima indexed by ambient space, dimension and
 size. The binary tables give $34$ second values including empty
 sets. Evaluating the larger-hull branch against all feasible
 dimensions through $m=10$ gives another $2046$ comparisons.
+
+For Theorem~\ref{thm:oddsecond} we enumerate the nonflats in
+dimension $d+1$ up to affine equivalence. Each contains an affine
+basis. Enumerate sets containing the standard frame and identify
+all their images obtained by sending an ordered affine basis to
+that frame. The number of such maps returning the set is its
+stabilizer order. Weight each direct Smith calculation by the
+orbit size and include the hyperplanes separately to check the
+total $\binom{p^m}{k}$. Test replacements by intersection sizes
+and the ternary line condition by a nonzero translation period.
+For $(p,m,k)=(3,2,3),(5,2,5),(3,3,9)$ the second values are
+$2,7,15$ with respective counts $72,3000,7254$. The last count
+splits into $6318$ replacements and $936$ unions of parallel lines.
 
 For the ternary quadric the $261$ rows of the full character
 matrix give cumulative Smith dimensions $(1,7,27,71,141)$ in

@@ -1,7 +1,7 @@
 """Exact finite checks. No third-party modules and no precomputed spectra."""
 from collections import Counter
 from functools import cache
-from itertools import combinations, combinations_with_replacement, product
+from itertools import combinations, combinations_with_replacement, permutations, product
 from math import comb, inf, prod
 
 
@@ -593,6 +593,88 @@ def odd_hulls():
         print(f"F{p}^{m} hull example: k={len(xs)}, Smith sum {sum(a)}, bound {bound(len(xs), p)}")
 
 
+def check_odd_second(value, p, d, swap, parallel):
+    second = bound(p**d, p)-d*(p-1)+1
+    require(value <= second, "odd gap")
+    require((value == second) == (swap or parallel), "odd equality")
+
+
+def odd_second(p, d, expected):
+    # In dimension d+1 every nonflat contains an ordered affine basis.
+    m, k = d+1, p**d
+    grid = list(product(range(p), repeat=m))
+    ids = {x: i for i, x in enumerate(grid)}
+    n = len(grid)
+    dot = [[sum(a*b for a, b in zip(x, y)) % p for y in grid] for x in grid]
+    diff = [[ids[tuple((a-b) % p for a, b in zip(x, y))] for y in grid] for x in grid]
+    units = tuple(p**j for j in range(m))
+    frame = frozenset((0, *units))
+    # Index each invertible map by the ordered preimages of the units.
+    linear = {}
+    for rows in permutations(dot[1:], m):
+        image = tuple(ids[y] for y in zip(*rows))
+        if len(set(image)) == n:
+            linear[tuple(image.index(i) for i in units)] = image
+    require(len(linear) == prod(n-p**i for i in range(m)), "linear group")
+    planes = {frozenset(i for i, x in enumerate(row) if x == c)
+              for row in dot[1:] for c in range(p)}
+    require(len(planes) == p*(n-1)//(p-1), "hyperplanes")
+    ring = Cyclotomic(p, p)
+    table = [[ring.roots[x] for x in row] for row in dot]
+
+    def measure(s):
+        order = sorted(s)
+        smith = ring.smith([table[i] for i in order])
+        rm = rm_prime([grid[i] for i in order], grid, p)
+        check_profile(smith, rm, k, p)
+        return sum(smith)
+
+    top = measure(next(iter(planes)))
+    require(top == bound(k, p), "flat value")
+    counts = Counter({top: len(planes)})
+    seen = set()
+    swaps = exceptional = 0
+    for tail in combinations(sorted(set(range(n))-frame), k-m-1):
+        s = frame.union(tail)
+        if s in seen:
+            continue
+        # Each ordered basis gives exactly one normalization. Those
+        # returning s count its stabilizer in the full affine group.
+        orbit = set()
+        stabilizer = 0
+        for origin in s:
+            shifted = [diff[i][origin] for i in s if i != origin]
+            for basis in permutations(shifted, m):
+                transform = linear.get(basis)
+                if transform is None:
+                    continue
+                normalized = frozenset((0, *(transform[i] for i in shifted)))
+                orbit.add(normalized)
+                stabilizer += normalized == s
+        require(seen.isdisjoint(orbit) and s in orbit, "normalized orbit")
+        seen.update(orbit)
+        weight, rem = divmod(n*len(linear), stabilizer)
+        require(rem == 0, "orbit size")
+        value = measure(s)
+        swap = any(len(s & plane) == k-1 for plane in planes)
+        # In F3^3 a nonzero translation period partitions nine points
+        # into three parallel lines. The frame excludes coplanarity.
+        parallel = (p, d) == (3, 2) and any(
+            all(diff[i][v] in s for i in s) for v in range(1, n))
+        check_odd_second(value, p, d, swap, parallel)
+        counts[value] += weight
+        swaps += weight*swap
+        exceptional += weight*parallel
+    require(len(seen) == comb(n-m-1, k-m-1) and sum(counts.values()) == comb(n, k),
+            "odd coverage")
+    second = sorted(counts)[-2]
+    require(second == top-d*(p-1)+1 and counts[second] == swaps+exceptional,
+            "odd second count")
+    require((swaps, exceptional) == expected, "odd split")
+    print(f"odd F{p}^{m} k={k}: value {second}, {counts[second]} sets "
+          f"({swaps} swaps, {exceptional} exceptional)")
+
+
 def distances():
     cases = 0
     for d in range(2, 8):
@@ -735,6 +817,9 @@ def extra_checks():
     exponent_six((2, 6))
     recurrence_checks()
     odd_hulls()
+    odd_second(3, 1, (72, 0))
+    odd_second(5, 1, (3000, 0))
+    odd_second(3, 2, (6318, 936))
     distances()
     ring = Cyclotomic(3, 3)
     require(Cyclotomic(2, 2).roots == [(1,), (-1,)], "binary root")
@@ -749,6 +834,10 @@ def extra_checks():
     bad_fixed = (0, 1, 1, 1, 1, 1, 2, 3)
     check_profile(bad_fixed, bad_fixed, 8, 2)
     tests = [
+        ("odd gap", lambda: check_odd_second(16, 3, 2, False, False)),
+        ("odd equality", lambda: check_odd_second(15, 3, 2, False, False)),
+        ("odd equality", lambda: check_odd_second(14, 3, 2, True, False)),
+        ("odd equality", lambda: check_odd_second(14, 3, 2, False, True)),
         ("fixed dimension", lambda: check_fixed(bad_fixed, bad_fixed, 2, 5)),
         ("early layers", lambda: check_fixed((0, 1, 1, 2, 2, 2, 2), (0, 1, 1, 2, 2, 2, 3), 3, 2)),
         ("fixed maxima", lambda: check_maxima({}, 2, 1)),

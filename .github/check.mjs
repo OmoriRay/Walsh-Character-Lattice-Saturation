@@ -114,12 +114,20 @@ assert(prose.includes('$' + sum(1) + '$ maxima indexed'));
 assert(prose.includes('$' + sum(2) + '$ second values'));
 const branch = checks.match(/closed branch: (\d+) sizes through dimension (\d+)/);
 assert(branch && prose.includes('$m=' + branch[2] + '$ gives another $' + branch[1] + '$ comparisons'));
+const odd = [...checks.matchAll(/^odd F(\d+)\^(\d+) k=(\d+): value (\d+), (\d+) sets \((\d+) swaps, (\d+) exceptional\)$/gm)];
+assert.equal(odd.length, 3);
+const cases = odd.map(row => '(' + row.slice(1, 4).join(',') + ')').join(',');
+const column = i => '$' + odd.map(row => row[i]).join(',') + '$';
+assert(prose.includes('$(p,m,k)=' + cases + '$ the second values are ' + column(4) +
+                      ' with respective counts ' + column(5)));
+assert(prose.includes('$' + odd[2][6] + '$ replacements and $' + odd[2][7] +
+                      '$ unions of parallel lines'));
 const mixed = pairs([...checks.matchAll(/Hadamard .*: (\d+) nonempty sets, (\d+) cosets/g)]);
 assert.equal(mixed.length, 2);
 const pairText = i => '$' + mixed[0][i] + '$ and $' + mixed[1][i] + '$';
 assert(prose.includes(pairText(0) + ' nonempty sets') && prose.includes(pairText(1) + ' cosets'));
 assert.match(checks, /carry pairing: 11 primes through 31, all 1/);
-assert.match(checks, /negative tests: 30\/30 rejected/);
+assert.match(checks, /negative tests: 34\/34 rejected/);
 process.stdout.write(checks);
 console.log('Manuscript enumeration table PASS');
 console.log('Publication checks PASS');
