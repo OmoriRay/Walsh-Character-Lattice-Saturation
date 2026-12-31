@@ -1,6 +1,6 @@
 # Saturation of partial character tables of abelian p-groups
 
-Paper 17 by omoriray, release v2.0.0. For a nontrivial abelian p-group of
+Paper 17 by omoriray, release v2.1.0. For a nontrivial abelian p-group of
 exponent q, the maximum base-p logarithmic index of k selected rows
 over the character ring is q/p times the sum of the base-p digit weights
 of 0 through k-1.
@@ -9,14 +9,14 @@ of 0 through k-1.
 - [Submission PDF](paper/tlms-submission.pdf) and [source](paper/tlms-submission.tex)
 - [Citation](CITATION.cff), [Zenodo metadata](.zenodo.json) and [MIT license](LICENSE)
 
-## Working draft (pending independent review)
+## Results in v2.1.0
 
 Theorem 7.4 treats odd primes p and sets of size p^d in F_p^m with
 1 <= d < m. The second distinct base-p logarithmic index is
 `F_p(p^d) - d(p-1) + 1`. It is attained by replacing one point of a
 d-flat with a point outside it. The only additional case is (p,d) = (3,2),
 where three parallel lines spanning affine dimension three also attain it.
-This addition is pending independent review and is outside release v2.0.0.
+The proof received an independent AI review. The finite checks below cover three cases. This preprint has not undergone journal peer review.
 
 ## Results in v2.0.0
 

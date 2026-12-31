@@ -3,7 +3,7 @@ message: "Please cite the preprint when using these results or the verification 
 title: "Saturation of partial character tables of abelian p-groups"
 authors:
   - family-names: "omoriray"
-version: "2.0.0"
+version: "2.1.0"
 license: MIT
 type: software
 preferred-citation:
@@ -11,6 +11,6 @@ preferred-citation:
   title: "Saturation of partial character tables of abelian p-groups"
   authors:
     - family-names: "omoriray"
-  year: 2026
-  version: "2.0.0"
-  notes: "Preprint v2.0.0 with exact verification software for character lattices and Smith layers."
+  year: 2027
+  version: "2.1.0"
+  notes: "Preprint v2.1.0 with exact verification software for character lattices and Smith layers."

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
-const version = '2.0.0';
+const version = '2.1.0';
 const editions = ['main', 'tlms-submission'];
 const source = name => readFileSync('paper/' + name + '.tex');
 for (const path of readdirSync('.', { recursive: true })) {

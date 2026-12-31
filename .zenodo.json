@@ -3,10 +3,10 @@
   "creators": [
     { "name": "omoriray" }
   ],
-  "version": "2.0.0",
+  "version": "2.1.0",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "description": "Preprint and exact verification software for partial character tables of finite abelian p-groups. We determine the maximum lattice index, sharp Smith bounds at fixed affine dimension and the second distinct binary index. We prove agreement with punctured Reed-Muller codes through degree p, exhibit separation at degree p+1 for every prime, and characterize equality in a determinant bound for all finite abelian groups.",
+  "description": "Preprint and exact verification software for partial character tables of finite abelian p-groups. We determine the maximum lattice index, sharp Smith bounds at fixed affine dimension and the second distinct binary index. For odd primes at prime-power cardinalities we determine the second distinct logarithmic index and classify all attaining sets, including a ternary exception. We prove agreement with punctured Reed-Muller codes through degree p, exhibit separation at degree p+1 for every prime, and characterize equality in a determinant bound for all finite abelian groups.",
   "access_right": "open",
   "license": "mit",
   "language": "eng",
